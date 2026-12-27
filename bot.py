@@ -14,6 +14,7 @@ against a $100k paper account.
 
 Modes (argv[1] or $MODE):
   fills     place the 12 small Deribit buys that clear the >=10 fill gate
+  topup     place 52 minimum-size Deribit buys spread over the four legs
   strategy  poll forever: one SPY call in NYSE hours, hold, late US exit
 
 Environment:
@@ -51,6 +52,15 @@ DERIBIT_PLAN = [
     ("BTC_USDC-29JAN27-50000-P", "0.02", 3),
     ("ETH_USDC-29JAN27-1600-C", "0.2", 3),
     ("ETH_USDC-29JAN27-1600-P", "0.2", 3),
+]
+
+# Topup plan: 52 minimum-size buys spread over the same four legs --
+# 13 orders per leg at the smallest step (0.01 BTC / 0.1 ETH).
+TOPUP_PLAN = [
+    ("BTC_USDC-29JAN27-50000-C", "0.01", 13),
+    ("BTC_USDC-29JAN27-50000-P", "0.01", 13),
+    ("ETH_USDC-29JAN27-1600-C", "0.1", 13),
+    ("ETH_USDC-29JAN27-1600-P", "0.1", 13),
 ]
 
 OCC_RE = re.compile(r"^([A-Z]{1,6})(\d{6})([CP])(\d{8})$")
@@ -191,7 +201,11 @@ def as_list(resp, *keys):
 
 def positions_of(client):
     resp = client.request("GET", "/v1/positions")
-    return [p for p in as_list(resp, "positions", "data") if isinstance(p, dict)]
+    return [
+        p
+        for p in as_list(resp, "positions", "data", "items")
+        if isinstance(p, dict)
+    ]
 
 
 def position_qty(pos):
@@ -268,6 +282,35 @@ def run_fills(client):
             time.sleep(3)
     log(f"fills done: {placed} orders submitted")
     summarise(client, "fills end")
+    return 0
+
+
+# -- topup mode --------------------------------------------------------------
+
+def run_topup(client):
+    """Place 52 minimum-size buys spread over the four Deribit legs.
+
+    Orders go out leg by leg (13 per leg), about two seconds apart; a
+    single failed order is logged and the remaining orders still go out.
+    """
+    summarise(client, "topup start")
+    total = sum(count for _symbol, _qty, count in TOPUP_PLAN)
+    placed = 0
+    failed = 0
+    attempted = 0
+    for symbol, qty_each, count in TOPUP_PLAN:
+        for i in range(count):
+            attempted += 1
+            try:
+                client.place_option_order(symbol, "buy", qty_each)
+                placed += 1
+            except Exception as exc:
+                failed += 1
+                log(f"topup buy {symbol} #{i + 1} failed, continuing: {exc}")
+            if attempted < total:
+                time.sleep(2)
+    log(f"topup done: {placed}/{total} orders submitted, {failed} failed")
+    summarise(client, "topup end")
     return 0
 
 
@@ -411,8 +454,9 @@ def run_strategy(client, seq_file, poll_interval):
 
 def main(argv):
     mode = (argv[1] if len(argv) > 1 else os.environ.get("MODE", "")).strip()
-    if mode not in ("fills", "strategy"):
-        print("usage: bot.py fills|strategy   (or MODE=fills|strategy)",
+    if mode not in ("fills", "topup", "strategy"):
+        print("usage: bot.py fills|topup|strategy   "
+              "(or MODE=fills|topup|strategy)",
               file=sys.stderr)
         return 2
     commit8 = os.environ.get("RACE_COMMIT8", "").strip().lower()
@@ -428,6 +472,8 @@ def main(argv):
         f"next_n={client.next_n}")
     if mode == "fills":
         return run_fills(client)
+    if mode == "topup":
+        return run_topup(client)
     return run_strategy(client, seq_file, poll_interval)
 
 

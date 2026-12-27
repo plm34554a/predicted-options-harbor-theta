@@ -1,8 +1,8 @@
 # predicted-options-harbor-theta
 
-[![make.fun competition](https://make.fun/badge/predicted-options-all-week-01.svg)](https://make.fun/bounty/predicted-options-all-week-01)
-[![make.fun entrant](https://make.fun/badge/predicted-options-all-week-01/plm34554a.svg)](https://make.fun/bounty/predicted-options-all-week-01)
-[![make.fun entry](https://make.fun/badge/predicted-options-all-week-01/plm34554a/predicted-options-harbor-theta.svg)](https://make.fun/bounty/predicted-options-all-week-01)
+[![make.fun · predicted-options-all-week-01](https://make.fun/badge/predicted-options-all-week-01.svg)](https://make.fun/bounty/predicted-options-all-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-options-all-week-01)
+[![rank](https://make.fun/badge/predicted-options-all-week-01/plm34554a/predicted-options-harbor-theta/rank.svg)](https://make.fun/bounty/predicted-options-all-week-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=predicted-options-all-week-01)
+[![reward](https://make.fun/badge/predicted-options-all-week-01/plm34554a/predicted-options-harbor-theta/reward.svg)](https://make.fun/bounty/predicted-options-all-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-options-all-week-01)
 
 A conservative, long-only options bot for the make.fun
 [predicted-options-all-week-01](https://make.fun/bounty/predicted-options-all-week-01)
@@ -30,6 +30,11 @@ exposure rather than directional bets.
   contract is sold only in the final two hours before the deadline, and
   only if the NYSE session is open then; the Deribit legs are held to
   the end of the window.
+- **Topup mode:** `python3 bot.py topup` (or `MODE=topup`) places 52
+  additional minimum-size Deribit buys spread across the same four legs
+  (13 × 0.01 BTC call, 13 × 0.01 BTC put, 13 × 0.1 ETH call and
+  13 × 0.1 ETH put), about two seconds apart, logging and continuing
+  past any single failed order.
 
 Every race order carries `client_order_id` of the form
 `mf1.<commit8>.<n>` with a persisted, monotonically increasing counter.
